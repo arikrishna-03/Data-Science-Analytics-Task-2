@@ -6,6 +6,7 @@ export interface ColumnMapping {
   tenure: string;
   monthlyCharges: string;
   totalCharges: string;
+  signupDate: string;
   categorical: string[]; // List of column names to treat as categorical attributes for segmentation
 }
 
@@ -15,6 +16,7 @@ export interface DataQualityReport {
   totalRows: number;
   validRows: number;
   droppedRows: number;
+  duplicatesDropped: number;
   missingValuesCount: Record<string, number>;
   churnValueInterpretation: {
     detectedType: ChurnValueType;

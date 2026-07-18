@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -10,7 +10,7 @@
   }
   
   html, body {
-    @apply antialiased scroll-smooth;
+    @apply antialiased scroll-smooth bg-[#f8fafc] text-slate-900;
   }
 
   /* Custom Premium Scrollbar */
@@ -22,17 +22,21 @@
     @apply bg-transparent;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-slate-200 dark:bg-slate-800 rounded-full hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors;
+    @apply bg-slate-200 rounded-[2px] hover:bg-slate-300 transition-colors;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
   }
 }
 
-/* Redesigned calm card panels instead of loud glassmorphism */
+/* Card panels in high density analytics tool style (Amplitude / Mixpanel) */
 .glass-panel {
-  @apply bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 shadow-sm rounded-2xl transition-all duration-300;
+  @apply bg-white border border-slate-200 shadow-sm rounded-[4px] transition-all duration-200;
 }
 
 .dashboard-card {
-  @apply bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 shadow-sm rounded-2xl p-6 transition-all duration-200;
+  @apply bg-white border border-slate-200 shadow-sm rounded-[4px] p-5 transition-all duration-200;
 }
 
 /* Print Overrides */
@@ -41,7 +45,7 @@
     background-color: white !important;
     color: black !important;
   }
-  header, footer, button, select, input, .print\:hidden {
+  header, footer, button, select, input, .print\:hidden, aside {
     display: none !important;
   }
   .max-w-7xl {
@@ -49,17 +53,7 @@
     padding: 0 !important;
     margin: 0 !important;
   }
-  .bg-\[\#111827\]\/40 {
-    background-color: transparent !important;
-    border-color: #e2e8f0 !important;
-  }
-  .text-slate-400 {
-    color: #475569 !important;
-  }
-  .text-slate-100 {
-    color: #0f172a !important;
-  }
-  .border-slate-800\/80 {
+  .border-slate-200 {
     border-color: #cbd5e1 !important;
   }
 }

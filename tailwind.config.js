@@ -7,25 +7,22 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Inter', 'sans-serif'],
+        heading: ['Space Grotesk', 'sans-serif'],
+      },
       colors: {
         brand: {
-          dark: '#090d16',
-          light: '#f8fafc',
-          cardDark: '#151b2c',
-          cardLight: '#ffffff',
-          borderDark: '#222d46',
-          borderLight: '#e2e8f0',
-          accent: '#6366f1',
-          accentLight: '#818cf8',
-          success: '#10b981',
-          danger: '#f43f5e',
-          warning: '#f59e0b',
+          bg: '#f8fafc',
+          card: '#ffffff',
+          border: '#cbd5e1',
+          accent: '#4f46e5', // Saturated Electric Indigo
+          text: '#0f172a',
         },
       },
       animation: {
-        'fade-in': 'fadeIn 0.5s ease-out forwards',
-        'slide-up': 'slideUp 0.5s ease-out forwards',
-        'pulse-subtle': 'pulseSubtle 2s infinite ease-in-out',
+        'fade-in': 'fadeIn 0.2s ease-out forwards',
+        'slide-up': 'slideUp 0.2s ease-out forwards',
       },
       keyframes: {
         fadeIn: {
@@ -33,12 +30,8 @@ export default {
           '100%': { opacity: '1' },
         },
         slideUp: {
-          '0%': { transform: 'translateY(10px)', opacity: '0' },
+          '0%': { transform: 'translateY(8px)', opacity: '0' },
           '100%': { transform: 'translateY(0)', opacity: '1' },
-        },
-        pulseSubtle: {
-          '0%, 100%': { opacity: '1' },
-          '50%': { opacity: '0.7' },
         },
       },
     },

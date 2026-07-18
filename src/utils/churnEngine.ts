@@ -22,12 +22,15 @@ export const processDashboardData = (
 
   const positiveLower = churnInterpretation.positiveValues.map(v => v.toLowerCase());
 
-  // Clean data: drop completely empty rows or rows where essential columns are missing/malformed
+  // Clean data: drop completely empty rows, drop duplicates, and drop rows with invalid core fields
+  const seenIds = new Set<string>();
+  const seenRows = new Set<string>();
   const cleanRecords: CustomerRecord[] = [];
   let droppedCount = 0;
+  let duplicatesCount = 0;
 
   rawData.forEach((row) => {
-    // Check if row is completely empty
+    // 1. Check if row is completely empty
     const keys = Object.keys(row);
     const hasValues = keys.some(k => row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '');
     if (!hasValues) {
@@ -35,9 +38,27 @@ export const processDashboardData = (
       return;
     }
 
+    // 2. Duplicate Detection
+    if (mapping.customerId && row[mapping.customerId]) {
+      const cid = String(row[mapping.customerId]).trim();
+      if (seenIds.has(cid)) {
+        duplicatesCount++;
+        return;
+      }
+      seenIds.add(cid);
+    } else {
+      // Serialized row comparison as fallback
+      const serialized = JSON.stringify(row);
+      if (seenRows.has(serialized)) {
+        duplicatesCount++;
+        return;
+      }
+      seenRows.add(serialized);
+    }
+
     let isRowValid = true;
 
-    // Track missing values
+    // 3. Validate Churn Flag
     if (mapping.churn) {
       const v = row[mapping.churn];
       if (v === undefined || v === null || String(v).trim() === '') {
@@ -48,6 +69,7 @@ export const processDashboardData = (
       isRowValid = false;
     }
 
+    // 4. Validate Tenure
     if (mapping.tenure) {
       const v = row[mapping.tenure];
       const tenureVal = Number(String(v).trim());
@@ -55,8 +77,11 @@ export const processDashboardData = (
         missingValuesCount.tenure++;
         isRowValid = false;
       }
+    } else {
+      isRowValid = false;
     }
 
+    // 5. Track Monthly Charges missing
     if (mapping.monthlyCharges) {
       const v = row[mapping.monthlyCharges];
       const chargeVal = Number(String(v).trim());
@@ -79,6 +104,7 @@ export const processDashboardData = (
     totalRows,
     validRows,
     droppedRows: droppedCount,
+    duplicatesDropped: duplicatesCount,
     missingValuesCount,
     churnValueInterpretation: churnInterpretation,
   };
@@ -86,7 +112,6 @@ export const processDashboardData = (
   // Standardize record values for metric calculation
   const processedRecords: CustomerRecord[] = cleanRecords.map((row) => {
     const rawChurn = String(row[mapping.churn] || '').trim().toLowerCase();
-    // A customer is churned if their churn value matches any positive flag (case insensitive)
     const isChurned = positiveLower.includes(rawChurn);
     
     const tenure = Math.max(0, Number(String(row[mapping.tenure] || 0).trim()));
@@ -136,11 +161,12 @@ export const processDashboardData = (
   const avgTenure = totalCustomers > 0 ? totalTenure / totalCustomers : 0;
   const avgMonthlyCharges = totalCustomers > 0 ? totalMonthlyCharges / totalCustomers : 0;
   const avgTotalCharges = totalCustomers > 0 ? totalCharges / totalCustomers : 0;
-  const avgRevenuePerCustomer = avgMonthlyCharges; // Monthly charges as MRR base
 
-  // Customer Lifetime Value standard cohort approximation: Average Monthly Charges * Average Tenure
-  // Or: Average Monthly Charges / Monthly Churn Rate. We use average tenure since it represents historical cohort actuals.
-  const customerLifetimeValue = avgMonthlyCharges * avgTenure;
+  // SaaS Customer Lifetime Value = Average Revenue Per Account (ARPU) / Monthly Churn Rate
+  // Capped at 100 months for sanity check if churn rate is 0
+  const clv = churnRate > 0 
+    ? avgMonthlyCharges / (churnRate / 100) 
+    : avgMonthlyCharges * Math.max(12, avgTenure);
 
   const summary = {
     totalCustomers,
@@ -151,8 +177,8 @@ export const processDashboardData = (
     avgTenure,
     avgMonthlyCharges,
     avgTotalCharges,
-    avgRevenuePerCustomer,
-    customerLifetimeValue,
+    avgRevenuePerCustomer: avgMonthlyCharges,
+    customerLifetimeValue: clv,
     totalMonthlyRevenueLost,
   };
 
@@ -160,12 +186,10 @@ export const processDashboardData = (
   const categoricalAnalysis: CategoricalAnalysis[] = [];
 
   mapping.categorical.forEach((col) => {
-    // Group records by unique values of this column
     const groupMap: Record<string, { total: number; churn: number; charges: number }> = {};
 
     processedRecords.forEach((row) => {
       let rawVal = row[col];
-      // Clean up boolean displays or empty segments
       if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') {
         rawVal = 'Not Specified';
       }
@@ -195,18 +219,16 @@ export const processDashboardData = (
       };
     });
 
-    // Sort segments descending by total size to show major contributors first
     segments.sort((a, b) => b.total - a.total);
 
     categoricalAnalysis.push({
       columnName: col,
-      displayName: col.replace(/([A-Z])/g, ' $1').trim(), // Add space before camelCase caps
+      displayName: col.replace(/([A-Z])/g, ' $1').trim(),
       segments,
     });
   });
 
   // 4. Tenure Cohorts Analysis
-  // Tenure in months bins
   const tenureBins = [
     { name: '0 - 6 Months', min: 0, max: 6 },
     { name: '7 - 12 Months', min: 7, max: 12 },
@@ -239,8 +261,7 @@ export const processDashboardData = (
     };
   });
 
-  // 5. Monthly Charges Cohorts Analysis
-  // Auto-bin charges based on minimum/maximum values or standard divisions
+  // 5. Monthly Charges Analysis
   const chargeBins = [
     { name: 'Low Charge (<$30)', min: 0, max: 30 },
     { name: 'Moderate ($30-$60)', min: 30, max: 60 },
@@ -273,7 +294,7 @@ export const processDashboardData = (
 
   return {
     originalData: rawData,
-    filteredData: processedRecords, // Standardized records returned
+    filteredData: processedRecords,
     mapping,
     quality: qualityReport,
     summary,

@@ -17,6 +17,7 @@ export const detectColumns = (headers: string[], data: any[]): ColumnMapping => 
     tenure: '',
     monthlyCharges: '',
     totalCharges: '',
+    signupDate: '',
     categorical: [],
   };
 
@@ -30,6 +31,7 @@ export const detectColumns = (headers: string[], data: any[]): ColumnMapping => 
   const tenurePatterns = ['tenure', 'months', 'monthsinservice', 'customerage', 'period', 'duration', 'monthsactive'];
   const monthlyChargePatterns = ['monthlycharges', 'monthlyspend', 'monthlycharge', 'charge', 'rate', 'revenue', 'spend', 'monthlyamount'];
   const totalChargePatterns = ['totalcharges', 'totalspend', 'totalrevenue', 'totalcharge', 'accumulatedspend'];
+  const signupDatePatterns = ['signupdate', 'createdat', 'created', 'joined', 'startdate', 'joindate', 'signup', 'subscriptiondate', 'registered'];
 
   // 1. Detect core mappings
   headers.forEach((header) => {
@@ -67,6 +69,12 @@ export const detectColumns = (headers: string[], data: any[]): ColumnMapping => 
       mapping.customerId = header;
       return;
     }
+
+    // Signup Date check
+    if (!mapping.signupDate && signupDatePatterns.some(p => norm === p || norm.includes(p))) {
+      mapping.signupDate = header;
+      return;
+    }
   });
 
   // Fallbacks if not detected by strict name matching
@@ -84,7 +92,8 @@ export const detectColumns = (headers: string[], data: any[]): ColumnMapping => 
       header === mapping.churn ||
       header === mapping.tenure ||
       header === mapping.monthlyCharges ||
-      header === mapping.totalCharges
+      header === mapping.totalCharges ||
+      header === mapping.signupDate
     ) {
       return;
     }
